@@ -73,6 +73,16 @@ app.post("/api/channels/:id/refresh", async (req, res) => {
   }
 });
 
+app.patch("/api/channels/:id", async (req, res) => {
+  const { label } = req.body || {};
+  if (!label || typeof label !== "string" || !label.trim()) {
+    return res.status(400).json({ error: "ชื่อเรียกห้ามว่าง" });
+  }
+  const updated = await store.updateChannel(req.params.id, { label: label.trim() });
+  if (!updated) return res.status(404).json({ error: "ไม่พบช่องทางนี้" });
+  res.json(updated);
+});
+
 app.delete("/api/channels/:id", async (req, res) => {
   const ok = await store.removeChannel(req.params.id);
   if (!ok) return res.status(404).json({ error: "ไม่พบช่องทางนี้" });
