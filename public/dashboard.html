@@ -62,14 +62,32 @@
   .thumb-wrap.xs { width: 24px; height: 24px; border-radius: 6px; }
   .thumb-wrap.xs .ph { font-size: 9px; }
 
+  .source-tag {
+    display: inline-flex; align-items: center; padding: 1px 7px; border-radius: 999px;
+    font-size: 10.5px; font-weight: 500; white-space: nowrap; line-height: 1.6; flex-shrink: 0;
+  }
+  .source-tag.shopeevdo { background: var(--status-waiting-bg); color: var(--status-waiting); }
+  .source-tag.shopeelive { background: var(--status-pending-bg); color: var(--status-pending); }
+  .source-tag.social { background: var(--surface-alt); color: var(--text-muted); border: 1px solid var(--border-soft); }
+
+  .view-orders-chip {
+    display: inline-flex; align-items: center; padding: 1px 8px; border-radius: 999px;
+    font-size: 10.5px; font-weight: 600; white-space: nowrap; line-height: 1.6; flex-shrink: 0;
+    background: var(--accent-soft); color: var(--accent-ink); border: none; cursor: pointer; font-family: inherit;
+  }
+  .view-orders-chip:hover { background: var(--accent-soft-2); }
+
+
   .pick .head-row { display: flex; gap: 14px; align-items: flex-start; }
   .pick .name { font-family: "Taviraj", serif; font-size: 17px; font-weight: 600; line-height: 1.35; }
+  .pick .shop-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 2px; }
   .pick .shop { font-size: 12.5px; color: var(--text-muted); }
   .pick .metrics { display: flex; gap: 22px; margin-top: 2px; }
   .pick .metrics .m .k { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: .04em; }
   .pick .metrics .m .v { font-size: 21px; font-weight: 600; margin-top: 2px; }
   .pick .why { font-size: 13px; color: var(--text-secondary); border-top: 1px dashed var(--border); padding-top: 11px; margin-top: 2px; }
   .pick .copy-link { align-self: flex-start; }
+  .pick .pick-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 
   .panels { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
   .panel { padding: 20px 20px 8px; }
@@ -94,7 +112,15 @@
   .bar-row:hover { background: var(--surface-alt); border-radius: 8px; }
 
   .table-card { overflow: hidden; }
-  .table-tools { display: flex; align-items: center; gap: 10px; justify-content: space-between; padding: 16px 18px; border-bottom: 1px solid var(--border-soft); flex-wrap: wrap; }
+  .table-tools { display: flex; align-items: center; gap: 10px; justify-content: space-between; padding: 16px 18px 0; flex-wrap: wrap; }
+  .source-filter { display: flex; align-items: center; gap: 8px; padding: 12px 18px 16px; border-bottom: 1px solid var(--border-soft); flex-wrap: wrap; }
+  .source-filter .cap { font-size: 12px; color: var(--text-muted); }
+  .filter-chip {
+    display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--text-secondary);
+    cursor: pointer; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border-soft); background: var(--surface-alt);
+  }
+  .filter-chip input { width: 13px; height: 13px; accent-color: var(--accent); cursor: pointer; }
+  .filter-chip:has(input:checked) { background: var(--accent-soft); border-color: transparent; color: var(--accent-ink); font-weight: 600; }
   .search { display: flex; align-items: center; gap: 8px; background: var(--surface-alt); border: 1px solid var(--border-soft); border-radius: 10px; padding: 8px 12px; flex: 1; max-width: 320px; }
   .search svg { flex-shrink: 0; color: var(--text-muted); }
   .search input { border: none; background: transparent; outline: none; width: 100%; font: inherit; font-size: 13.5px; }
@@ -121,7 +147,8 @@
   tbody tr.selected { background: var(--accent-soft); }
   td.name-cell { max-width: 320px; display: flex; gap: 10px; align-items: center; }
   td.name-cell .txt { min-width: 0; }
-  td.name-cell .sh { color: var(--text-muted); font-size: 11.5px; margin-top: 2px; }
+  td.name-cell .sh-row { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; margin-top: 2px; min-width: 0; }
+  td.name-cell .sh { color: var(--text-muted); font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; flex-shrink: 1; }
   td.num { font-family: "IBM Plex Mono", monospace; }
   .rate-pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11.5px; background: var(--accent-soft); color: var(--accent-ink); font-family: "IBM Plex Mono", monospace; }
 
@@ -150,6 +177,37 @@
     transition: opacity .18s, transform .18s; z-index: 50;
   }
   .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(20, 12, 15, 0.55); z-index: 100;
+    display: none; align-items: center; justify-content: center; padding: 24px;
+  }
+  .modal-overlay.show { display: flex; }
+  .modal-card {
+    background: var(--surface); border-radius: 16px; box-shadow: var(--shadow);
+    width: 100%; max-width: 720px; max-height: 82vh; display: flex; flex-direction: column; overflow: hidden;
+  }
+  .modal-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 18px 20px; border-bottom: 1px solid var(--border-soft); }
+  .modal-head h3 { font-size: 18px; }
+  .modal-head .modal-sub { font-size: 12.5px; color: var(--text-muted); margin-top: 3px; }
+  .modal-body { overflow-y: auto; }
+  .icon-btn {
+    width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--border-soft); background: var(--surface-alt);
+    display: inline-flex; align-items: center; justify-content: center; cursor: pointer; color: var(--text-secondary); font-size: 16px; flex-shrink: 0;
+  }
+  .icon-btn:hover { background: var(--border-soft); color: var(--text-primary); }
+  .orders-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  .orders-table th:nth-child(1), .orders-table td:nth-child(1) { width: 45%; }
+  .orders-table th:nth-child(2), .orders-table td:nth-child(2) { width: 25%; }
+  .orders-table th:nth-child(3), .orders-table td:nth-child(3) { width: 30%; }
+  .orders-table thead th {
+    position: sticky; top: 0; background: var(--surface); text-align: left; font-size: 11px; font-weight: 600;
+    text-transform: uppercase; letter-spacing: .04em; color: var(--text-muted); padding: 10px 16px; border-bottom: 1px solid var(--border-soft);
+  }
+  .orders-table thead th.num, .orders-table td.num { text-align: right; }
+  .orders-table td { padding: 10px 16px; border-bottom: 1px solid var(--border-soft); font-size: 13px; vertical-align: top; }
+  .orders-table td.mono { font-family: "IBM Plex Mono", monospace; }
+  .orders-table tbody tr:last-child td { border-bottom: none; }
 
   @media (max-width: 860px) {
     .stats { grid-template-columns: repeat(2, 1fr); }
@@ -286,17 +344,23 @@
               <div class="count-note" id="count-note"></div>
             </div>
           </div>
+          <div class="source-filter">
+            <span class="cap">กรองตามช่องทาง:</span>
+            <label class="filter-chip"><input type="checkbox" class="source-filter-cb" value="shopeevdo"> ShopeeVDO</label>
+            <label class="filter-chip"><input type="checkbox" class="source-filter-cb" value="social"> Social</label>
+            <label class="filter-chip"><input type="checkbox" class="source-filter-cb" value="shopeelive"> ShopeeLive</label>
+          </div>
           <div class="tablewrap">
             <table>
               <thead>
                 <tr>
                   <th class="chk-col"><input type="checkbox" class="row-check" id="select-all"></th>
                   <th data-key="item_name">สินค้า <span class="arrow">&#9662;</span></th>
-                  <th data-key="qty" class="num">จำนวน <span class="arrow">&#9662;</span></th>
+                  <th data-key="qty" class="num">สินค้าที่ถูกขาย <span class="arrow">&#9662;</span></th>
+                  <th data-key="order_lines" class="num">ออเดอร์ทั้งหมด <span class="arrow">&#9662;</span></th>
                   <th data-key="revenue_thb" class="num">ยอดขาย (฿) <span class="arrow">&#9662;</span></th>
                   <th data-key="commission_thb" class="num sorted">คอม (฿) <span class="arrow">&#9662;</span></th>
                   <th data-key="rate" class="num">อัตราคอม <span class="arrow">&#9662;</span></th>
-                  <th data-key="order_lines" class="num">ครั้งที่ขาย <span class="arrow">&#9662;</span></th>
                   <th class="link-col">ลิงก์</th>
                 </tr>
               </thead>
@@ -317,6 +381,30 @@
   </div>
 
   <div class="toast" id="toast"></div>
+
+  <div class="modal-overlay" id="orders-modal">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <h3 id="orders-modal-title">จำนวนการสั่งซื้อ</h3>
+          <div class="modal-sub" id="orders-modal-sub">เรียงจากจำนวนชิ้นน้อยไปมาก ต่อ 1 ออเดอร์</div>
+        </div>
+        <button class="icon-btn" id="orders-modal-close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <table class="orders-table">
+          <thead>
+            <tr>
+              <th>ออเดอร์</th>
+              <th class="num">จำนวนชิ้น</th>
+              <th class="num">ค่าคอม (฿)</th>
+            </tr>
+          </thead>
+          <tbody id="orders-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
 
   <script src="/js/logbox.js"></script>
   <script src="/js/dashboard.js"></script>

@@ -22,6 +22,20 @@ function thumbHtml(item, size) {
   return `<span class="thumb-wrap ${size}">${img}${ph}</span>`;
 }
 
+function bucketOf(label) {
+  if (label === "ShopeeVDO") return "shopeevdo";
+  if (label === "ShopeeLive") return "shopeelive";
+  return "social";
+}
+
+function sourceChipsHtml(sources) {
+  if (!sources) return "";
+  return Object.entries(sources)
+    .sort((a, b) => b[1].commission_thb - a[1].commission_thb)
+    .map(([label]) => `<span class="source-tag ${bucketOf(label)}">${label}</span>`)
+    .join("");
+}
+
 let toastTimer = null;
 function showToast(msg) {
   const el = document.getElementById("toast");
@@ -95,9 +109,14 @@ let currentByQty = [];
 let currentByComm = [];
 let currentPage = 1;
 const PAGE_SIZE = 100;
+const sourceFilter = new Set(); // empty = no filter, show everything
 
 function getFilteredSortedRows() {
-  const rows = DATA.filter((r) => (r.item_name + r.shop_name).toLowerCase().includes(query.toLowerCase()));
+  const rows = DATA.filter((r) => {
+    const matchesQuery = (r.item_name + r.shop_name).toLowerCase().includes(query.toLowerCase());
+    const matchesSource = sourceFilter.size === 0 || (r.source_buckets || []).some((b) => sourceFilter.has(b));
+    return matchesQuery && matchesSource;
+  });
   rows.sort((a, b) => (a[sortKey] > b[sortKey] ? 1 : a[sortKey] < b[sortKey] ? -1 : 0) * sortDir);
   return rows;
 }
@@ -212,7 +231,7 @@ function renderPick(el, item, tag, metricLabel, metricValue, why) {
       ${thumbHtml(item, "lg")}
       <div>
         <div class="name">${item.item_name}</div>
-        <div class="shop">${item.shop_name}</div>
+        <div class="shop-row"><span class="shop">${item.shop_name}</span>${sourceChipsHtml(item.sources)}</div>
       </div>
     </div>
     <div class="metrics">
@@ -221,7 +240,10 @@ function renderPick(el, item, tag, metricLabel, metricValue, why) {
       <div class="m"><div class="k">ค่าคอม</div><div class="v mono" style="font-size:15px;color:var(--text-secondary);font-weight:500;">${fmtBaht(item.commission_thb)}</div></div>
     </div>
     <div class="why">${why}</div>
-    <button class="btn btn-ghost copy-link" data-copy-link="${item.product_url}">คัดลอกลิงก์สินค้า</button>
+    <div class="pick-actions">
+      <button class="btn btn-ghost copy-link" data-copy-link="${item.product_url}">คัดลอกลิงก์สินค้า</button>
+      <button class="btn btn-ghost" data-action="view-orders" data-id="${item.item_id}">ดูจำนวนการสั่งซื้อ</button>
+    </div>
   `;
 }
 
@@ -291,13 +313,13 @@ function renderTable() {
       <td class="chk-col"><input type="checkbox" class="row-check" data-id="${r.item_id}" ${selected.has(r.item_id) ? "checked" : ""}></td>
       <td class="name-cell">
         ${thumbHtml(r, "sm")}
-        <div class="txt"><div class="nm">${r.item_name}</div><div class="sh">${r.shop_name}</div></div>
+        <div class="txt"><div class="nm">${r.item_name}</div><div class="sh-row"><span class="sh">${r.shop_name}</span>${sourceChipsHtml(r.sources)}<button class="view-orders-chip" data-action="view-orders" data-id="${r.item_id}">กดดูรายการสั่งซื้อ</button></div></div>
       </td>
       <td class="num mono">${fmt(r.qty)}</td>
+      <td class="num mono">${r.order_lines}</td>
       <td class="num mono">${fmtBaht(r.revenue_thb)}</td>
       <td class="num mono">${fmtBaht(r.commission_thb)}</td>
       <td class="num"><span class="rate-pill">${r.rate}%</span></td>
-      <td class="num mono">${r.order_lines}</td>
       <td class="link-col">
         <button class="copy-icon-btn" title="คัดลอกลิงก์สินค้า" data-copy-link="${r.product_url}">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>
@@ -368,6 +390,15 @@ document.querySelectorAll("thead th[data-key]").forEach((th) => {
 });
 
 document.getElementById("search").addEventListener("input", (e) => { query = e.target.value; currentPage = 1; renderTable(); });
+
+document.querySelectorAll(".source-filter-cb").forEach((cb) => {
+  cb.addEventListener("change", (e) => {
+    if (e.target.checked) sourceFilter.add(e.target.value);
+    else sourceFilter.delete(e.target.value);
+    currentPage = 1;
+    renderTable();
+  });
+});
 reloadBtn.addEventListener("click", loadSummary);
 
 function setActivePreset(preset) {
@@ -435,6 +466,37 @@ document.addEventListener("click", async (e) => {
     setTimeout(() => btn.classList.remove("copied"), 1200);
   }
   showToast("คัดลอกลิงก์สินค้าแล้ว");
+});
+
+function openOrdersModalForItem(itemId) {
+  const item = DATA.find((r) => r.item_id === itemId);
+  if (!item) return;
+  const rows = [...(item.orders || [])].sort((a, b) => b.qty - a.qty);
+  document.getElementById("orders-modal-title").textContent = item.item_name;
+  document.getElementById("orders-modal-sub").textContent = `${rows.length} ออเดอร์ — เรียงจากจำนวนชิ้นมากไปน้อย`;
+  document.getElementById("orders-tbody").innerHTML = rows
+    .map(
+      (o) => `
+    <tr>
+      <td class="mono">${o.order_sn}</td>
+      <td class="num mono">${fmt(o.qty)}</td>
+      <td class="num mono">${fmtBaht(o.commission_thb)}</td>
+    </tr>`
+    )
+    .join("");
+  document.getElementById("orders-modal").classList.add("show");
+}
+
+document.addEventListener("click", (e) => {
+  const btn = e.target.closest('[data-action="view-orders"]');
+  if (!btn) return;
+  openOrdersModalForItem(Number(btn.dataset.id));
+});
+document.getElementById("orders-modal-close").addEventListener("click", () => {
+  document.getElementById("orders-modal").classList.remove("show");
+});
+document.getElementById("orders-modal").addEventListener("click", (e) => {
+  if (e.target.id === "orders-modal") e.currentTarget.classList.remove("show");
 });
 
 (async function init() {

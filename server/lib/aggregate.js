@@ -1,10 +1,40 @@
 const MONEY_SCALE = 100000;
 
+// Shopee only fills in internal_source for traffic from its own app surfaces
+// (Shopee Video, Shopee Live). Traffic that arrived via an outside link — Line,
+// Facebook, etc. — leaves internal_source blank and puts the real source in
+// direct_source / last_external_source instead. Check in priority order (most
+// specific/reliable first) and take the first non-empty one; duplicates across
+// fields (as in the Line example) collapse to that single value naturally since
+// we only ever return one.
+export function sourceLabel(checkout) {
+  const value =
+    checkout.internal_source ||
+    checkout.last_external_source ||
+    checkout.direct_source ||
+    checkout.first_external_source ||
+    checkout.indirect_source ||
+    "";
+  if (!value) return "ไม่ระบุ";
+  const s = value.toLowerCase();
+  if (s.includes("video")) return "ShopeeVDO";
+  if (s.includes("live")) return "ShopeeLive";
+  return value;
+}
+
+export function sourceBucket(checkout) {
+  const label = sourceLabel(checkout);
+  if (label === "ShopeeVDO") return "shopeevdo";
+  if (label === "ShopeeLive") return "shopeelive";
+  return "social";
+}
+
 // checkouts: array of raw checkout objects from the conversion report API.
 export function aggregateItems(checkouts) {
   const items = new Map(); // item_id -> agg
 
   for (const c of checkouts) {
+    const label = sourceLabel(c);
     for (const order of c.orders || []) {
       for (const it of order.items || []) {
         const key = it.item_id;
@@ -20,6 +50,8 @@ export function aggregateItems(checkouts) {
             commission_thb: 0,
             order_lines: 0,
             checkout_ids: new Set(),
+            sources: new Map(), // label -> { qty, commission_thb }
+            orders: new Map(), // order_sn -> { qty, commission_thb } — this item's share of that order
           });
         }
         const agg = items.get(key);
@@ -28,6 +60,16 @@ export function aggregateItems(checkouts) {
         agg.commission_thb += it.capped_brand_commission / MONEY_SCALE;
         agg.order_lines += 1;
         agg.checkout_ids.add(c.checkout_id);
+
+        if (!agg.sources.has(label)) agg.sources.set(label, { qty: 0, commission_thb: 0 });
+        const src = agg.sources.get(label);
+        src.qty += it.qty;
+        src.commission_thb += it.capped_brand_commission / MONEY_SCALE;
+
+        if (!agg.orders.has(order.order_sn)) agg.orders.set(order.order_sn, { qty: 0, commission_thb: 0 });
+        const ord = agg.orders.get(order.order_sn);
+        ord.qty += it.qty;
+        ord.commission_thb += it.capped_brand_commission / MONEY_SCALE;
       }
     }
   }
@@ -46,9 +88,24 @@ export function aggregateItems(checkouts) {
     order_lines: a.order_lines,
     checkout_count: a.checkout_ids.size,
     rate: a.revenue_thb ? round1((a.commission_thb / a.revenue_thb) * 100) : 0,
+    sources: Object.fromEntries(
+      [...a.sources.entries()].map(([label, v]) => [label, { qty: v.qty, commission_thb: round2(v.commission_thb) }])
+    ),
+    source_buckets: [...new Set([...a.sources.keys()].map((label) => bucketFromLabel(label)))],
+    orders: [...a.orders.entries()].map(([order_sn, v]) => ({
+      order_sn,
+      qty: v.qty,
+      commission_thb: round2(v.commission_thb),
+    })),
   }));
 
   return rows;
+}
+
+function bucketFromLabel(label) {
+  if (label === "ShopeeVDO") return "shopeevdo";
+  if (label === "ShopeeLive") return "shopeelive";
+  return "social";
 }
 
 export function summarize(checkouts) {
