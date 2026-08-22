@@ -3,7 +3,13 @@
 // nothing needs to be re-added by hand. Safe to run more than once — upserts by id.
 import { readFile } from "node:fs/promises";
 import path from "node:path";
+import dns from "node:dns";
 import { MongoClient } from "mongodb";
+
+// This machine's default DNS server doesn't answer the SRV queries mongodb+srv://
+// needs (Node's resolver only — the OS resolver handles it fine). Only matters for
+// running this script locally; Render's own DNS resolves it without any of this.
+dns.setServers(["8.8.8.8", "1.1.1.1"]);
 
 const FILE = path.resolve(import.meta.dirname, "..", "..", "data", "channels.json");
 const uri = process.env.MONGODB_URI;
