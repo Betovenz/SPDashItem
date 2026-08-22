@@ -93,6 +93,22 @@ let sortDir = -1;
 let query = "";
 let currentByQty = [];
 let currentByComm = [];
+let currentPage = 1;
+const PAGE_SIZE = 100;
+
+function getFilteredSortedRows() {
+  const rows = DATA.filter((r) => (r.item_name + r.shop_name).toLowerCase().includes(query.toLowerCase()));
+  rows.sort((a, b) => (a[sortKey] > b[sortKey] ? 1 : a[sortKey] < b[sortKey] ? -1 : 0) * sortDir);
+  return rows;
+}
+
+function getCurrentPage() {
+  const rows = getFilteredSortedRows();
+  const totalPages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
+  currentPage = Math.min(Math.max(1, currentPage), totalPages);
+  const start = (currentPage - 1) * PAGE_SIZE;
+  return { rows, pageRows: rows.slice(start, start + PAGE_SIZE), totalPages, start };
+}
 
 // checkboxes live in the table AND both Top-10 panels; keep all three in sync
 // on every toggle rather than tracking which one fired.
@@ -144,6 +160,7 @@ function render(data) {
   contentEl.style.display = "flex";
   DATA = data.items;
   selected.clear();
+  currentPage = 1;
 
   const t = data.totals;
   document.getElementById("stat-commission").textContent = fmtBaht(t.commission_thb);
@@ -266,9 +283,8 @@ function wirePanelControls(idPrefix, getList) {
 }
 
 function renderTable() {
-  let rows = DATA.filter((r) => (r.item_name + r.shop_name).toLowerCase().includes(query.toLowerCase()));
-  rows.sort((a, b) => (a[sortKey] > b[sortKey] ? 1 : a[sortKey] < b[sortKey] ? -1 : 0) * sortDir);
-  document.getElementById("tbody").innerHTML = rows
+  const { rows, pageRows, totalPages, start } = getCurrentPage();
+  document.getElementById("tbody").innerHTML = pageRows
     .map(
       (r) => `
     <tr class="${selected.has(r.item_id) ? "selected" : ""}">
@@ -290,10 +306,41 @@ function renderTable() {
     </tr>`
     )
     .join("");
-  document.getElementById("count-note").textContent = `${rows.length} / ${DATA.length} รายการ`;
+  document.getElementById("count-note").textContent =
+    rows.length > 0 ? `${start + 1}–${start + pageRows.length} จาก ${rows.length} รายการ` : "0 รายการ";
+  renderPagination(totalPages);
   updateBulkCopyButton();
-  syncSelectAll(rows);
+  syncSelectAll(pageRows);
 }
+
+function renderPagination(totalPages) {
+  const el = document.getElementById("pagination");
+  if (totalPages <= 1) { el.innerHTML = ""; return; }
+
+  const pages = [];
+  for (let p = 1; p <= totalPages; p++) {
+    if (p === 1 || p === totalPages || Math.abs(p - currentPage) <= 2) pages.push(p);
+    else if (pages[pages.length - 1] !== "…") pages.push("…");
+  }
+
+  el.innerHTML =
+    `<button class="page-btn" data-page="${currentPage - 1}" ${currentPage === 1 ? "disabled" : ""}>&#8249;</button>` +
+    pages
+      .map((p) =>
+        p === "…"
+          ? `<span class="page-ellipsis">…</span>`
+          : `<button class="page-btn ${p === currentPage ? "active" : ""}" data-page="${p}">${p}</button>`
+      )
+      .join("") +
+    `<button class="page-btn" data-page="${currentPage + 1}" ${currentPage === totalPages ? "disabled" : ""}>&#8250;</button>`;
+}
+
+document.getElementById("pagination").addEventListener("click", (e) => {
+  const btn = e.target.closest("button[data-page]");
+  if (!btn || btn.disabled) return;
+  currentPage = Number(btn.dataset.page);
+  renderTable();
+});
 
 function updateBulkCopyButton() {
   const btn = document.getElementById("bulk-copy-btn");
@@ -315,11 +362,12 @@ document.querySelectorAll("thead th[data-key]").forEach((th) => {
     document.querySelectorAll("thead th[data-key]").forEach((t) => t.classList.remove("sorted"));
     th.classList.add("sorted");
     th.querySelector(".arrow").innerHTML = sortDir === 1 ? "&#9652;" : "&#9662;";
+    currentPage = 1;
     renderTable();
   });
 });
 
-document.getElementById("search").addEventListener("input", (e) => { query = e.target.value; renderTable(); });
+document.getElementById("search").addEventListener("input", (e) => { query = e.target.value; currentPage = 1; renderTable(); });
 reloadBtn.addEventListener("click", loadSummary);
 
 function setActivePreset(preset) {
@@ -351,8 +399,8 @@ document.getElementById("tbody").addEventListener("change", (e) => {
 });
 
 document.getElementById("select-all").addEventListener("change", (e) => {
-  const visible = DATA.filter((r) => (r.item_name + r.shop_name).toLowerCase().includes(query.toLowerCase()));
-  visible.forEach((r) => (e.target.checked ? selected.add(r.item_id) : selected.delete(r.item_id)));
+  const { pageRows } = getCurrentPage();
+  pageRows.forEach((r) => (e.target.checked ? selected.add(r.item_id) : selected.delete(r.item_id)));
   onSelectionChanged();
 });
 
