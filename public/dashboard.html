@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard · DBShopee01</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Taviraj:wght@500;600;700&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/app.css">
+<style>
+  .toolbar { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
+  .toolbar .field { display: flex; flex-direction: column; gap: 6px; }
+  .toolbar select, .toolbar input[type="date"] { min-width: 160px; }
+  .toolbar .btn { height: 37px; }
+
+  .presets { display: flex; flex-wrap: wrap; gap: 6px; padding-top: 12px; margin-top: 12px; border-top: 1px solid var(--border-soft); }
+  .preset-btn {
+    font: inherit; font-size: 12.5px; font-weight: 500; cursor: pointer;
+    background: var(--surface-alt); border: 1px solid var(--border-soft); color: var(--text-secondary);
+    border-radius: 999px; padding: 6px 13px;
+  }
+  .preset-btn:hover { background: var(--border-soft); color: var(--text-primary); }
+  .preset-btn.active { background: var(--accent-soft); border-color: transparent; color: var(--accent-ink); font-weight: 600; }
+
+  .alert {
+    display: flex; gap: 12px; align-items: flex-start; background: var(--status-pending-bg);
+    border: 1px solid color-mix(in srgb, var(--status-pending) 35%, transparent);
+    border-radius: 12px; padding: 14px 16px; font-size: 13.5px;
+  }
+  .alert .ic { font-size: 17px; line-height: 1; margin-top: 1px; color: var(--status-pending); flex-shrink: 0; }
+  .alert .sm { color: var(--text-secondary); }
+
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .stat { padding: 18px 18px 16px; }
+  .stat .label { font-size: 11.5px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: var(--text-muted); }
+  .stat .value { font-size: 26px; font-weight: 600; margin-top: 6px; letter-spacing: -0.01em; }
+  .stat .value.accent { color: var(--accent); }
+  .stat .foot { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
+
+  .statusrow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .statusrow .cap { font-size: 12.5px; color: var(--text-muted); margin-right: 4px; }
+
+  .sec-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .sec-head h2 { font-size: 21px; }
+  .sec-head .desc { font-size: 13px; color: var(--text-muted); }
+
+  .spotlight { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 14px; }
+  .pick { padding: 22px; display: flex; flex-direction: column; gap: 12px; position: relative; overflow: hidden; }
+  .pick::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 3px; background: var(--accent); }
+  .pick .tag {
+    font-size: 11.5px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: var(--accent-ink);
+    background: var(--accent-soft); align-self: flex-start; padding: 4px 10px; border-radius: 999px;
+  }
+  .thumb-wrap { position: relative; overflow: hidden; flex-shrink: 0; background: var(--surface-alt); border: 1px solid var(--border-soft); }
+  .thumb-wrap img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 2; }
+  .thumb-wrap .ph { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-family: "Taviraj", serif; font-weight: 600; color: var(--accent-ink); background: var(--accent-soft); z-index: 1; }
+  .thumb-wrap.lg { width: 64px; height: 64px; border-radius: 12px; }
+  .thumb-wrap.lg .ph { font-size: 20px; }
+  .thumb-wrap.sm { width: 38px; height: 38px; border-radius: 9px; }
+  .thumb-wrap.sm .ph { font-size: 13px; }
+  .thumb-wrap.xs { width: 24px; height: 24px; border-radius: 6px; }
+  .thumb-wrap.xs .ph { font-size: 9px; }
+
+  .pick .head-row { display: flex; gap: 14px; align-items: flex-start; }
+  .pick .name { font-family: "Taviraj", serif; font-size: 17px; font-weight: 600; line-height: 1.35; }
+  .pick .shop { font-size: 12.5px; color: var(--text-muted); }
+  .pick .metrics { display: flex; gap: 22px; margin-top: 2px; }
+  .pick .metrics .m .k { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: .04em; }
+  .pick .metrics .m .v { font-size: 21px; font-weight: 600; margin-top: 2px; }
+  .pick .why { font-size: 13px; color: var(--text-secondary); border-top: 1px dashed var(--border); padding-top: 11px; margin-top: 2px; }
+  .pick .copy-link { align-self: flex-start; }
+
+  .panels { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .panel { padding: 20px 20px 8px; }
+  .panel h3 { font-size: 15.5px; margin-bottom: 2px; }
+  .panel .panel-desc { font-size: 12px; color: var(--text-muted); margin-bottom: 14px; }
+  .panel-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+  .panel-tools { display: flex; align-items: center; gap: 10px; flex-shrink: 0; padding-top: 2px; }
+  .panel-selectall {
+    display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-secondary);
+    cursor: pointer; white-space: nowrap;
+  }
+  .panel-copy-btn { font-size: 12px; padding: 6px 12px; display: none; white-space: nowrap; }
+  .panel-copy-btn.show { display: inline-flex; }
+  .bar-row { display: grid; grid-template-columns: 16px 20px 24px 1fr auto 30px; gap: 8px; align-items: center; padding: 6px 0; }
+  .bar-row .rk { font-size: 11.5px; color: var(--text-muted); font-family: "IBM Plex Mono", monospace; text-align: right; }
+  .bar-row .mid { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .bar-row .lbl { font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bar-row .track { height: 8px; background: var(--border-soft); border-radius: 4px; overflow: hidden; }
+  .bar-row .fill { height: 100%; border-radius: 4px; background: var(--accent-soft-2); }
+  .bar-row.rank1 .fill { background: var(--accent); }
+  .bar-row .val { font-size: 12.5px; font-weight: 600; text-align: right; white-space: nowrap; }
+  .bar-row:hover { background: var(--surface-alt); border-radius: 8px; }
+
+  .table-card { overflow: hidden; }
+  .table-tools { display: flex; align-items: center; gap: 10px; justify-content: space-between; padding: 16px 18px; border-bottom: 1px solid var(--border-soft); flex-wrap: wrap; }
+  .search { display: flex; align-items: center; gap: 8px; background: var(--surface-alt); border: 1px solid var(--border-soft); border-radius: 10px; padding: 8px 12px; flex: 1; max-width: 320px; }
+  .search svg { flex-shrink: 0; color: var(--text-muted); }
+  .search input { border: none; background: transparent; outline: none; width: 100%; font: inherit; font-size: 13.5px; }
+  .count-note { font-size: 12px; color: var(--text-muted); }
+  .tools-right { display: flex; align-items: center; gap: 10px; }
+  #bulk-copy-btn { display: none; }
+  #bulk-copy-btn.show { display: inline-flex; }
+  .tablewrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; min-width: 780px; }
+  thead th {
+    text-align: left; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em;
+    color: var(--text-muted); padding: 10px 14px; border-bottom: 1px solid var(--border-soft);
+    cursor: pointer; user-select: none; white-space: nowrap;
+  }
+  thead th:hover { color: var(--text-primary); }
+  thead th .arrow { opacity: 0; margin-left: 3px; }
+  thead th.sorted .arrow { opacity: 1; color: var(--accent); }
+  thead th.num, td.num { text-align: right; }
+  thead th.chk-col, td.chk-col { cursor: default; width: 34px; padding-right: 0; }
+  thead th.link-col, td.link-col { cursor: default; width: 44px; }
+  tbody td { padding: 9px 14px; border-bottom: 1px solid var(--border-soft); font-size: 13px; vertical-align: middle; }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr:hover { background: var(--surface-alt); }
+  tbody tr.selected { background: var(--accent-soft); }
+  td.name-cell { max-width: 320px; display: flex; gap: 10px; align-items: center; }
+  td.name-cell .txt { min-width: 0; }
+  td.name-cell .sh { color: var(--text-muted); font-size: 11.5px; margin-top: 2px; }
+  td.num { font-family: "IBM Plex Mono", monospace; }
+  .rate-pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11.5px; background: var(--accent-soft); color: var(--accent-ink); font-family: "IBM Plex Mono", monospace; }
+  input[type="checkbox"].row-check { width: 16px; height: 16px; accent-color: var(--accent); cursor: pointer; }
+  .copy-icon-btn {
+    width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--border-soft); background: var(--surface-alt);
+    display: inline-flex; align-items: center; justify-content: center; cursor: pointer; color: var(--text-secondary);
+  }
+  .copy-icon-btn:hover { background: var(--border-soft); color: var(--text-primary); }
+  .copy-icon-btn.copied { background: var(--status-ok-bg); color: var(--status-ok); border-color: transparent; }
+
+  .toast {
+    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(12px);
+    background: var(--text-primary); color: var(--bg); font-size: 13px; font-weight: 500;
+    padding: 10px 18px; border-radius: 999px; box-shadow: var(--shadow); opacity: 0; pointer-events: none;
+    transition: opacity .18s, transform .18s; z-index: 50;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  @media (max-width: 860px) {
+    .stats { grid-template-columns: repeat(2, 1fr); }
+    .spotlight { grid-template-columns: 1fr; }
+    .panels { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+  <div class="topnav">
+    <div class="brand"><span class="dot"></span> DBShopee01</div>
+    <nav>
+      <a href="/dashboard.html" class="active">แดชบอร์ด</a>
+      <a href="/channels.html">ช่องทาง</a>
+    </nav>
+  </div>
+
+  <div class="wrap">
+    <header class="page-head">
+      <div class="eyebrow">Shopee Affiliate</div>
+      <h1>สรุปสินค้าขายดี &amp; ค่าคอมมิชชัน</h1>
+      <p class="sub">ดึงสดจาก Conversion Report ของทุกช่องทางที่บันทึกไว้ — ใช้เลือกว่าจะทำคลิปรีวิว/แนะนำสินค้าตัวไหนต่อ</p>
+    </header>
+
+    <div class="card" style="padding: 16px 18px;">
+      <div class="toolbar">
+        <div class="field">
+          <label>ช่องทาง</label>
+          <select id="channel-select"><option value="all">ทุกช่องทาง</option></select>
+        </div>
+        <div class="field">
+          <label>จากวันที่</label>
+          <input type="date" id="date-from">
+        </div>
+        <div class="field">
+          <label>ถึงวันที่</label>
+          <input type="date" id="date-to">
+        </div>
+        <button class="btn btn-primary" id="reload-btn">โหลดข้อมูล</button>
+        <span class="count-note" id="status-note"></span>
+      </div>
+      <div class="presets" id="presets">
+        <button class="preset-btn" data-preset="today">วันที่อัปเดตล่าสุด</button>
+        <button class="preset-btn" data-preset="7d">7 วันล่าสุด</button>
+        <button class="preset-btn" data-preset="15d">15 วันล่าสุด</button>
+        <button class="preset-btn" data-preset="30d">30 วันล่าสุด</button>
+      </div>
+    </div>
+
+    <div id="content" style="display:none; flex-direction: column; gap: 32px;">
+      <div class="stats">
+        <div class="card stat">
+          <div class="label">ค่าคอมสะสม (ประมาณการ)</div>
+          <div class="value accent mono" id="stat-commission">-</div>
+          <div class="foot" id="stat-commission-foot"></div>
+        </div>
+        <div class="card stat">
+          <div class="label">ยอดขายรวม</div>
+          <div class="value mono" id="stat-revenue">-</div>
+          <div class="foot" id="stat-revenue-foot"></div>
+        </div>
+        <div class="card stat">
+          <div class="label">จำนวนชิ้นที่ขายได้</div>
+          <div class="value mono" id="stat-qty">-</div>
+          <div class="foot" id="stat-qty-foot"></div>
+        </div>
+        <div class="card stat">
+          <div class="label">ช่องทางที่ใช้ดึงข้อมูล</div>
+          <div class="value mono" id="stat-channels">-</div>
+          <div class="foot" id="stat-channels-foot"></div>
+        </div>
+      </div>
+
+      <div class="statusrow">
+        <span class="cap">สถานะออเดอร์ในชุดข้อมูล:</span>
+        <div id="status-chips"></div>
+      </div>
+
+      <section>
+        <div class="sec-head">
+          <h2>สินค้าที่น่าทำคลิปต่อ</h2>
+          <span class="desc">สองมุมมองที่ต่างกัน — ขายดีสุด vs ทำเงินต่อออเดอร์สูงสุด</span>
+        </div>
+        <div class="spotlight">
+          <div class="card pick" id="pick-qty"></div>
+          <div class="card pick" id="pick-commission"></div>
+        </div>
+      </section>
+
+      <section>
+        <div class="panels">
+          <div class="card panel">
+            <div class="panel-head">
+              <div>
+                <h3>ขายดีที่สุด (ตามจำนวนชิ้น) — Top 10</h3>
+                <div class="panel-desc">เหมาะกับคลิปที่เข้าถึงคนกว้าง มีดีมานด์พิสูจน์แล้ว</div>
+              </div>
+              <div class="panel-tools">
+                <label class="panel-selectall"><input type="checkbox" class="row-check" id="chart-qty-selectall"> เลือกทั้งหมด</label>
+                <button class="btn btn-ghost panel-copy-btn" id="chart-qty-copy-btn">คัดลอกที่เลือก (<span id="chart-qty-copy-count">0</span>)</button>
+              </div>
+            </div>
+            <div id="chart-qty"></div>
+          </div>
+          <div class="card panel">
+            <div class="panel-head">
+              <div>
+                <h3>ทำค่าคอมสูงสุด — Top 10</h3>
+                <div class="panel-desc">เหมาะกับคลิปรีวิวเจาะกลุ่ม ได้ค่าคอมต่อออเดอร์คุ้มกว่า</div>
+              </div>
+              <div class="panel-tools">
+                <label class="panel-selectall"><input type="checkbox" class="row-check" id="chart-commission-selectall"> เลือกทั้งหมด</label>
+                <button class="btn btn-ghost panel-copy-btn" id="chart-commission-copy-btn">คัดลอกที่เลือก (<span id="chart-commission-copy-count">0</span>)</button>
+              </div>
+            </div>
+            <div id="chart-commission"></div>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <div class="sec-head">
+          <h2>รายการสินค้าทั้งหมด</h2>
+          <span class="desc">คลิกหัวตารางเพื่อเรียงลำดับ</span>
+        </div>
+        <div class="card table-card" style="margin-top:14px;">
+          <div class="table-tools">
+            <div class="search">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+              <input id="search" type="text" placeholder="ค้นหาชื่อสินค้าหรือร้านค้า...">
+            </div>
+            <div class="tools-right">
+              <button class="btn btn-ghost" id="bulk-copy-btn">คัดลอกลิงก์ที่เลือก (<span id="bulk-copy-count">0</span>)</button>
+              <div class="count-note" id="count-note"></div>
+            </div>
+          </div>
+          <div class="tablewrap">
+            <table>
+              <thead>
+                <tr>
+                  <th class="chk-col"><input type="checkbox" class="row-check" id="select-all"></th>
+                  <th data-key="item_name">สินค้า <span class="arrow">&#9662;</span></th>
+                  <th data-key="qty" class="num">จำนวน <span class="arrow">&#9662;</span></th>
+                  <th data-key="revenue_thb" class="num">ยอดขาย (฿) <span class="arrow">&#9662;</span></th>
+                  <th data-key="commission_thb" class="num sorted">คอม (฿) <span class="arrow">&#9662;</span></th>
+                  <th data-key="rate" class="num">อัตราคอม <span class="arrow">&#9662;</span></th>
+                  <th data-key="order_lines" class="num">ครั้งที่ขาย <span class="arrow">&#9662;</span></th>
+                  <th class="link-col">ลิงก์</th>
+                </tr>
+              </thead>
+              <tbody id="tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div id="empty" class="empty-state card">ยังไม่มีช่องทางที่บันทึกไว้ — ไปที่หน้า <a href="/channels.html" style="color:var(--accent-ink); font-weight:600;">ช่องทาง</a> เพื่อเพิ่ม cookie ก่อน</div>
+
+    <details class="card debug-logs" id="debug-logs">
+      <summary>Debug Logs <span class="count" id="debug-logs-count">0</span></summary>
+      <div class="debug-logs-body" id="debug-logs-body"></div>
+    </details>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="/js/logbox.js"></script>
+  <script src="/js/dashboard.js"></script>
+</body>
+</html>

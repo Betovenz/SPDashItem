@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: dbshopee01
+    env: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: HOST
+        value: 0.0.0.0
+      - key: MONGODB_URI
+        sync: false
