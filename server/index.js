@@ -1,6 +1,13 @@
+import "dotenv/config";
+import dns from "node:dns";
 import express from "express";
 import path from "node:path";
 import * as store from "./lib/store.js";
+
+// Node's own DNS resolver fails the SRV lookup mongodb+srv:// needs on some
+// networks (seen locally here) even though the OS resolver handles it fine.
+// Public resolvers work everywhere, including on Render, so set this unconditionally.
+dns.setServers(["8.8.8.8", "1.1.1.1"]);
 import { getProfile, getAllConversions, ShopeeApiError } from "./lib/shopeeClient.js";
 import { summarize } from "./lib/aggregate.js";
 
