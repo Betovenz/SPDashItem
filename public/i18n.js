@@ -46,8 +46,17 @@
     'ลิงก์': 'Link',
     'ออเดอร์': 'Orders',
     'จำนวนชิ้น': 'Units',
+    'สรุปสินค้าขายดี & ค่าคอมมิชชัน': 'Best Sellers & Commission Summary',
+    'คัดลอกที่เลือก (': 'Copy Selected (',
+    'คัดลอกลิงก์ที่เลือก (': 'Copy Selected Links (',
+    'ยังไม่มีช่องทางที่บันทึกไว้ — ไปที่หน้า': 'No saved channels yet — go to',
+    'เพื่อเพิ่ม cookie ก่อน': 'to add a cookie first',
+    'Cookie (จาก DevTools › Network › request ไปที่ affiliate.shopee.co.th)': 'Cookie (from DevTools › Network › request to affiliate.shopee.co.th)',
+    'ระบบจะเรียก': 'The system will call',
+    'ด้วย cookie นี้เพื่อยืนยันตัวตนและดึงชื่อบัญชีอัตโนมัติ': 'with this cookie to verify identity and fetch your account name automatically',
   };
   const PH = {
+    'SPC_F=...; SPC_U=...; SPC_ST=...; csrftoken=... (วางค่าทั้งหมดจาก header Cookie)': 'SPC_F=...; SPC_U=...; SPC_ST=...; csrftoken=... (paste full Cookie header value)',
     'เช่น ช่องหลัก, ทีมงาน A': 'e.g. Main Channel, Team A',
     'ค้นหาชื่อสินค้าหรือร้านค้า...': 'Search product name or shop...',
   };
